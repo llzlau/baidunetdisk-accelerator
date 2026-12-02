@@ -1,0 +1,88 @@
+name: Bug 反馈
+description: 报告可复现的问题
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请尽量提供完整信息，并删除日志中的账号、Cookie、Token 等敏感内容。
+
+        macOS 和 Linux 版本尚未实机测试。如果问题出现在这两个平台，请注明系统发行版、架构和完整终端输出。
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: 系统版本
+      placeholder: Windows 11 23H2 / macOS 14.5 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: dropdown
+    id: arch
+    attributes:
+      label: 架构
+      options:
+        - x64
+        - x86
+        - ARM64
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: 程序版本
+      placeholder: v1.x.y
+    validations:
+      required: true
+  - type: input
+    id: client-version
+    attributes:
+      label: 百度网盘客户端版本
+      placeholder: 例如 7.50.0
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 说明实际发生了什么，并粘贴完整错误信息。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 运行 ...
+        2. 选择 ...
+        3. 出现错误 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与截图
+      description: 粘贴终端输出或上传截图。请先删除账号、路径、Cookie、Token 等敏感信息。
+      render: shell
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 检查项
+      options:
+        - label: 我已搜索现有 Issue。
+          required: true
+        - label: 我已尝试执行 `-restore`。
+        - label: 我正在使用最新 Release。

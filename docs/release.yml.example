@@ -1,0 +1,121 @@
+name: baidunetdisk-accelerator Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}/${{ matrix.label }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            arch: amd64
+            label: x64
+            ext: .exe
+          - os: windows
+            arch: "386"
+            label: x86
+            ext: .exe
+          - os: windows
+            arch: arm64
+            label: arm64
+            ext: .exe
+          - os: darwin
+            arch: amd64
+            label: x64
+            ext: ""
+          - os: darwin
+            arch: arm64
+            label: arm64
+            ext: ""
+          - os: linux
+            arch: amd64
+            label: x64
+            ext: ""
+          - os: linux
+            arch: arm64
+            label: arm64
+            ext: ""
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Vet and Test
+        if: matrix.os == 'windows' && matrix.arch == 'amd64'
+        shell: pwsh
+        run: |
+          go vet ./...
+          go test -v -race ./...
+
+      - name: Build
+        shell: pwsh
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          CGO_ENABLED: "0"
+        run: |
+          $version = $env:GITHUB_REF_NAME
+          $out = "baidunetdisk-accelerator-${{ matrix.os }}-${{ matrix.label }}${{ matrix.ext }}"
+          go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$version" -o $out .
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $out).Hash.ToLower()
+          "$hash  $out" | Set-Content -Encoding ascii -LiteralPath "$out.sha256"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: baidunetdisk-accelerator-${{ matrix.os }}-${{ matrix.label }}
+          path: |
+            baidunetdisk-accelerator-${{ matrix.os }}-${{ matrix.label }}${{ matrix.ext }}
+            baidunetdisk-accelerator-${{ matrix.os }}-${{ matrix.label }}${{ matrix.ext }}.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          cat ./*.sha256 > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          rm -f ./*.sha256
+          ls -lh
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            > **免责声明**：本项目为基于 [Futureppo/fuck_baidunetdisk](https://github.com/Futureppo/fuck_baidunetdisk) 的个人开源衍生项目（PolyForm Noncommercial License 1.0.0），与百度公司及百度网盘官方无任何关联，仅供个人学习、研究与技术交流使用，严禁商业用途或非法用途。
+            >
+            > 本工具会安装本地 CA 证书、修改客户端代理或系统 hosts、监听本地端口，并结束/重启百度网盘进程。使用本工具可能违反百度网盘服务条款，可能导致限速、功能受限、会员权益异常、账号被警告或封禁，以及下载中断、数据丢失、隐私泄露等风险。
+            >
+            > 本工具按“现状”提供，不提供任何担保；因使用本工具产生的一切后果和法律责任由使用者自行承担。下载或使用即表示你已阅读并同意仓库 README 中的完整《免责声明》，如不同意请立即停止使用并删除本工具。
+          fail_on_unmatched_files: true
+          files: |
+            dist/baidunetdisk-accelerator-*
+            dist/SHA256SUMS.txt

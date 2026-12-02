@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 下载最新版本
+    url: https://github.com/Futureppo/fuck_baidunetdisk/releases
+    about: 提交问题前请先确认使用的是最新 Release。
